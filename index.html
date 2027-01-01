@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mon Budget — v1.1.0</title>
+
+    <!-- Balises PWA / iOS Home Screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Mon Budget">
+    <meta name="theme-color" content="#F7F6F2">
+
+    <!-- Icônes dynamiques injectées en PNG 512x512 au chargement pour Safari iOS -->
+    <link id="dynamic-favicon" rel="icon" type="image/png" href="">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" sizes="512x512" href="">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            --bg-ivory: #F7F6F2;
+            --card-white: #FFFFFF;
+            --forest: #1B5E4A;
+            --forest-dark: #134636;
+            --sage: #52B788;
+            --sage-soft: #E7F4ED;
+            --gold: #E5A93C;
+            --gold-soft: #FDF5E6;
+            --terracotta: #D96B52;
+            --terracotta-soft: #FBECE8;
+            --ink: #1F2924;
+            --muted: #6B7871;
+            --border-warm: #E6E4DC;
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-ivory);
+            color: var(--ink);
+            margin: 0;
+            padding: 0;
+            overscroll-behavior-y: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Zones sûres iPhone (encoche Dynamic Island & barre d'accueil) */
+        .safe-top {
+            padding-top: max(12px, env(safe-area-inset-top));
+        }
+
+        .safe-bottom-nav {
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+
+        .main-scroll-area {
+            padding-bottom: calc(102px + env(safe-area-inset-bottom));
+        }
+
+        /* Verre dépoli iOS teinté ivoire */
+        .ios-blur {
+            background-color: rgba(247, 246, 242, 0.88);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+        }
+
+        /* Cartes style iOS organiques */
+        .ios-card {
+            background: var(--card-white);
+            border-radius: 22px;
+            border: 1px solid rgba(230, 228, 220, 0.75);
+            box-shadow: 0 2px 8px rgba(27, 94, 74, 0.04), 0 8px 24px rgba(27, 94, 74, 0.03);
+        }
+
+        /* Segmented Control iOS */
+        .ios-segmented {
+            background-color: #EAE8E0;
+            border-radius: 14px;
+            padding: 4px;
+            display: flex;
+            position: relative;
+        }
+
+        .ios-segment-btn {
+            flex: 1;
+            text-align: center;
+            padding: 10px 6px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 11px;
+            transition: all 0.2s ease;
+            color: #4E5A53;
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .ios-segment-btn.active {
+            background-color: #FFFFFF;
+            color: var(--forest);
+            box-shadow: 0 2px 8px rgba(27, 94, 74, 0.12);
+        }
+
+        /* Interrupteur Toggle iOS Vert Forêt */
+        .ios-switch {
+            position: relative;
+            display: inline-block;
+            width: 54px;
+            height: 32px;
+        }
+        .ios-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .ios-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #DCDAD1;
+            transition: .25s;
+            border-radius: 34px;
+        }
+        .ios-slider:before {
+            position: absolute;
+            content: "";
+            height: 28px;
+            width: 28px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .25s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+        }
+        input:checked + .ios-slider {
+            background-color: var(--forest);
+        }
+        input:checked + .ios-slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Animations douces */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-pane {
+            animation: fadeIn 0.22s ease-out;
+        }
+
+        /* Taille de police >= 16px sur tous les champs pour empêcher le zoom auto Safari iOS */
+        input, select, textarea {
+            font-size: 16px;
+        }
+
+        /* Masquer flèches des champs numériques */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .active-press:active {
+            transform: scale(0.97);
+            opacity: 0.92;
+        }
+
+        /* Masquer barre de défilement horizontale sur les puces */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-100">
+
+    <!-- Canvas caché 512x512 servant à dessiner la vraie icône PNG iOS (apple-touch-icon) -->
+    <canvas id="app-icon-canvas" width="512" height="512" class="hidden"></canvas>
+
+    <!-- ========================================== -->
+    <!-- EN-TÊTE FIXE iOS AVEC LOGO "BOURGEON D'OR" -->
+    <!-- ========================================== -->
+    <header class="sticky top-0 z-30 ios-blur border-b border-[#E6E4DC] safe-top">
+        <div class="max-w-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+
+            <!-- Identité : Logo Feuille-Écu + Titre + Badge v1.1.0 cliquables -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button onclick="openAboutModal()" aria-label="À propos de Mon Budget v1.1.0" class="w-11 h-11 rounded-[14px] shrink-0 shadow-sm active-press transition overflow-hidden border border-[#E6E4DC] bg-gradient-to-br from-[#FBF9F3] to-[#E8F2EC] flex items-center justify-center">
+                    <!-- Logo Vectoriel "Le Bourgeon d'Or" -->
+                    <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Pièce solaire dorée au centre -->
+                        <circle cx="32" cy="30" r="13.5" fill="#E5A93C"/>
+                        <circle cx="32" cy="30" r="10.2" stroke="#FFF8E7" stroke-width="1.5" stroke-opacity="0.7"/>
+                        <!-- Bourgeon / Feuille d'eucalyptus qui s'élève avec élégance -->
+                        <path d="M32 31C32 19 41 10 50 11C50 21 43 30 32 31Z" fill="#52B788"/>
+                        <path d="M32 31C32 23 25 16 18 17C18 24 24 30 32 31Z" fill="#74C69D"/>
+                        <path d="M32 32V15" stroke="#1B5E4A" stroke-width="2" stroke-linecap="round"/>
+                        <!-- Berceau / Poche protectrice Vert Forêt (Portefeuille serein) -->
+                        <path d="M11 32C11 29.7909 12.7909 28 15 28H22.5C25.2 31.8 28.4 33.5 32 33.5C35.6 33.5 38.8 31.8 41.5 28H49C51.2091 28 53 29.7909 53 32V36C53 46.4934 44.4934 55 34 55H30C19.5066 55 11 46.4934 11 36V32Z" fill="#1B5E4A"/>
+                        <!-- Surpiqûre dorée subtile sur le berceau -->
+                        <path d="M17 39C20.5 45.5 26 49 32 49C38 49 43.5 45.5 47 39" stroke="#E5A93C" stroke-width="2" stroke-linecap="round" stroke-opacity="0.65"/>
+                    </svg>
+                </button>
+
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <h1 id="header-title" class="text-[17px] font-bold tracking-tight text-[#1F2924] leading-tight truncate">Mon Budget</h1>
+                        <button onclick="openAboutModal()" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E7F4ED] text-[#1B5E4A] border border-[#52B788]/40 active-press">
+                            v1.1.0
+                        </button>
+                    </div>
+                    <p class="text-xs text-[#6B7871] font-medium truncate">Comptes & Épargne sereine</p>
+                </div>
+            </div>
+
+            <!-- Sélecteur de mois ergonomique -->
+            <div class="flex items-center bg-[#EAE8E0] rounded-full p-1 shrink-0">
+                <button onclick="changeMonth(-1)" aria-label="Mois précédent" class="w-9 h-9 rounded-full flex items-center justify-center text-[#1F2924] hover:bg-white active-press transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <span id="current-month-label" class="px-2 text-[13px] font-bold text-[#1F2924] min-w-[102px] text-center capitalize">
+                    Janvier 2027
+                </span>
+                <button onclick="changeMonth(1)" aria-label="Mois suivant" class="w-9 h-9 rounded-full flex items-center justify-center text-[#1F2924] hover:bg-white active-press transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- CONTENU PRINCIPAL                          -->
+    <!-- ========================================== -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 main-scroll-area">
+
+        <!-- Bandeau mode découverte (affiché tant que les données d'exemple sont actives) -->
+        <div id="demo-banner" class="hidden mb-4 bg-[#E7F4ED] border border-[#52B788]/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+                <span class="text-xl">🌿</span>
+                <p class="text-sm text-[#134636] leading-snug">
+                    <strong>Exemples activés :</strong> explorez librement, puis videz en 1 clic quand vous êtes prête.
+                </p>
+            </div>
+            <button onclick="openClearDemoConfirm()" class="shrink-0 bg-[#1B5E4A] text-white text-xs font-bold px-3.5 py-2.5 rounded-xl active-press shadow-sm min-h-[40px]">
+                Démarrer à vide
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ONGLET 1 : SYNTHÈSE                        -->
+        <!-- ========================================== -->
+        <section id="tab-synthese" class="tab-pane space-y-5">
+
+            <!-- Carte Héros : Reste Disponible (Vert Forêt & Bourgeon d'Or) -->
+            <div class="rounded-[26px] p-5 text-white shadow-lg relative overflow-hidden" style="background: linear-gradient(135deg, #1B5E4A 0%, #124032 100%);">
+                <!-- Filigrane décoratif subtil -->
+                <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-[#52B788]/15 pointer-events-none"></div>
+                <div class="absolute right-8 -bottom-10 w-28 h-28 rounded-full bg-[#E5A93C]/15 pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[#C8E6D7] text-sm font-medium">Reste disponible ce mois-ci</span>
+                        <span id="hero-status-badge" class="text-xs font-bold bg-white/15 px-3 py-1 rounded-full">Équilibré</span>
+                    </div>
+
+                    <div id="hero-remaining" class="text-4xl font-extrabold tracking-tight my-1.5">
+                        0,00 €
+                    </div>
+                    <p class="text-xs text-[#B9DEC9] mb-4">Revenus moins vos dépenses et l'épargne mise de côté</p>
+
+                    <!-- 3 Sous-indicateurs -->
+                    <div class="grid grid-cols-3 gap-2.5 pt-3.5 border-t border-white/15">
+                        <div class="bg-white/10 rounded-2xl p-2.5">
+                            <div class="text-xs text-[#C8E6D7] font-medium flex items-center gap-1">
+                                <span>↙</span> Revenus
+                            </div>
+                            <div id="hero-income" class="text-base sm:text-lg font-bold mt-0.5 truncate">0 €</div>
+                        </div>
+                        <div class="bg-white/10 rounded-2xl p-2.5">
+                            <div class="text-xs text-[#C8E6D7] font-medium flex items-center gap-1">
+                                <span>↗</span> Dépenses
+                            </div>
+                            <div id="hero-expenses" class="text-base sm:text-lg font-bold mt-0.5 truncate">0 €</div>
+                        </div>
+                        <div class="bg-[#E5A93C]/25 border border-[#E5A93C]/40 rounded-2xl p-2.5">
+                            <div class="text-xs text-[#FDE8B9] font-semibold flex items-center gap-1">
+                                <span>🌱</span> Épargne
+                            </div>
+                            <div id="hero-savings" class="text-base sm:text-lg font-bold text-[#FFF7E2] mt-0.5 truncate">0 €</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Raccourcis tactiles grands boutons (48px+) -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="switchTab('saisie')" class="ios-card p-3.5 flex items-center gap-3 active-press text-left min-h-[64px]">
+                    <div class="w-11 h-11 rounded-2xl bg-[#E7F4ED] text-[#1B5E4A] flex items-center justify-center shrink-0 font-bold text-2xl">+</div>
+                    <div>
+                        <div class="text-[15px] font-bold text-[#1F2924]">Noter un achat</div>
+                        <div class="text-xs text-[#6B7871]">ou un revenu</div>
+                    </div>
+                </button>
+                <button onclick="switchTab('ia')" class="ios-card p-3.5 flex items-center gap-3 active-press text-left min-h-[64px]">
+                    <div class="w-11 h-11 rounded-2xl bg-[#FDF5E6] text-[#B87D14] flex items-center justify-center shrink-0 text-xl">🌱</div>
+                    <div>
+                        <div class="text-[15px] font-bold text-[#1F2924]">Conseils IA</div>
+                        <div class="text-xs text-[#6B7871]">Pistes d'économies</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Graphique Anneau SVG interactif & Légende -->
+            <div class="ios-card p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-[#1F2924]">Répartition des dépenses</h2>
+                        <p class="text-xs text-[#6B7871]">Touchez une catégorie pour la mettre en valeur</p>
+                    </div>
+                    <span id="donut-total-label" class="text-sm font-bold text-[#1B5E4A] bg-[#E7F4ED] px-3 py-1 rounded-full">0 €</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-6">
+                    <!-- Anneau SVG interactif -->
+                    <div class="relative w-48 h-48 shrink-0 flex items-center justify-center">
+                        <svg id="donut-svg" viewBox="0 0 42 42" class="w-full h-full -rotate-90"></svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+                            <span id="donut-center-title" class="text-[11px] text-[#6B7871] font-semibold truncate max-w-[110px]">Total dépensé</span>
+                            <span id="donut-center-amount" class="text-lg font-extrabold text-[#1F2924]">0 €</span>
+                            <span id="donut-center-pct" class="text-[11px] font-bold text-[#1B5E4A]"></span>
+                        </div>
+                    </div>
+
+                    <!-- Légende claire en euros et pourcentages -->
+                    <div id="donut-legend" class="w-full space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- Barres de progression du budget global & principaux postes -->
+            <div class="ios-card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-[#1F2924]">Avancement du budget</h2>
+                    <button onclick="switchTab('budget')" class="text-sm font-bold text-[#1B5E4A] active-press py-1 px-2 rounded-lg">Tableau →</button>
+                </div>
+
+                <!-- Jauge Globale -->
+                <div id="global-budget-bar" class="bg-[#F7F6F2] rounded-2xl p-3.5 border border-[#E6E4DC]"></div>
+
+                <!-- Jauges des postes principaux -->
+                <div id="budget-health-list" class="space-y-3.5 pt-1"></div>
+            </div>
+
+            <!-- Dernières opérations avec suppression rapide -->
+            <div class="ios-card p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-[#1F2924]">Dernières opérations</h2>
+                    <button onclick="switchTab('saisie')" class="text-sm font-bold text-[#1B5E4A] active-press py-1 px-2 rounded-lg">Tout voir →</button>
+                </div>
+                <div id="recent-transactions-list" class="divide-y divide-[#E6E4DC]/70"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ONGLET 2 : SAISIE & PUCE RAPIDE 1-CLIC     -->
+        <!-- ========================================== -->
+        <section id="tab-saisie" class="tab-pane hidden space-y-5">
+
+            <div class="ios-card p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 id="form-title" class="text-lg font-bold text-[#1F2924]">Ajouter une opération</h2>
+                    <button id="cancel-edit-btn" onclick="resetTransactionForm()" class="hidden text-sm font-bold text-[#D96B52] bg-[#FBECE8] px-3.5 py-1.5 rounded-full">
+                        Annuler
+                    </button>
+                </div>
+
+                <!-- Puces de saisie rapide en 1 clic -->
+                <div class="mb-4">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-[#6B7871] mb-2">Remplissage rapide en 1 geste :</span>
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                        <button type="button" onclick="applyQuickChip('expense', 'courses', 'Courses supermarché', false)" class="shrink-0 bg-[#F7F6F2] hover:bg-[#E7F4ED] border border-[#E6E4DC] text-[#1F2924] text-sm font-semibold px-3.5 py-2.5 rounded-xl active-press min-h-[44px]">
+                            🛒 Courses
+                        </button>
+                        <button type="button" onclick="applyQuickChip('expense', 'courses', 'Boulangerie & Marché', false)" class="shrink-0 bg-[#F7F6F2] hover:bg-[#E7F4ED] border border-[#E6E4DC] text-[#1F2924] text-sm font-semibold px-3.5 py-2.5 rounded-xl active-press min-h-[44px]">
+                            🥖 Boulangerie
+                        </button>
+                        <button type="button" onclick="applyQuickChip('expense', 'sante', 'Pharmacie', false)" class="shrink-0 bg-[#F7F6F2] hover:bg-[#E7F4ED] border border-[#E6E4DC] text-[#1F2924] text-sm font-semibold px-3.5 py-2.5 rounded-xl active-press min-h-[44px]">
+                            🌿 Pharmacie
+                        </button>
+                        <button type="button" onclick="applyQuickChip('expense', 'logement', 'Facture énergie (EDF / Gaz)', true)" class="shrink-0 bg-[#F7F6F2] hover:bg-[#E7F4ED] border border-[#E6E4DC] text-[#1F2924] text-sm font-semibold px-3.5 py-2.5 rounded-xl active-press min-h-[44px]">
+                            ⚡ Facture énergie
+                        </button>
+                        <button type="button" onclick="applyQuickChip('saving', 'epargne_livret', 'Virement épargne Livret', false)" class="shrink-0 bg-[#FDF5E6] border border-[#E5A93C]/50 text-[#8B5E0B] text-sm font-semibold px-3.5 py-2.5 rounded-xl active-press min-h-[44px]">
+                            🌱 Virement épargne
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Confirmation visuelle douce intégrée -->
+                <div id="inline-save-feedback" class="hidden mb-4 bg-[#E7F4ED] border border-[#52B788] text-[#134636] rounded-2xl p-3.5 flex items-center gap-2.5 text-sm font-bold">
+                    <span>✅</span>
+                    <span id="inline-save-text">Opération enregistrée avec succès !</span>
+                </div>
+
+                <form id="transaction-form" onsubmit="handleTransactionSubmit(event)" class="space-y-4">
+                    <input type="hidden" id="edit-tx-id" value="">
+
+                    <!-- Sélecteur segmenté Dépense / Revenu / Épargne -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-[#6B7871] mb-1.5">Nature de l'opération</label>
+                        <div class="ios-segmented">
+                            <button type="button" onclick="setTxType('expense')" id="seg-expense" class="ios-segment-btn active">
+                                <span>🛒</span> Dépense
+                            </button>
+                            <button type="button" onclick="setTxType('income')" id="seg-income" class="ios-segment-btn">
+                                <span>💶</span> Revenu
+                            </button>
+                            <button type="button" onclick="setTxType('saving')" id="seg-saving" class="ios-segment-btn">
+                                <span>🌱</span> Épargne
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grand champ Montant (€) -->
+                    <div>
+                        <label for="tx-amount" class="block text-xs font-bold uppercase tracking-wider text-[#6B7871] mb-1.5">Montant en euros</label>
+                        <div class="relative">
+                            <input
+                                type="number"
+                                id="tx-amount"
+                                step="0.01"
+                                min="0.01"
+                                inputmode="decimal"
+                                placeholder="0,00"
+                                required
+                                class="w-full bg-[#F7F6F2] focus:bg-white border-2 border-[#E6E4DC] focus:border-[#1B5E4A] rounded-2xl px-4 py-3.5 text-2xl font-extrabold text-[#1F2924] outline-none transition pr-12 min-h-[56px]"
+                            >
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-[#6B7871]">€</span>
+                        </div>
+                    </div>
+
+                    <!-- Catégorie -->
+                    <div>
+                        <label for="tx-category" class="block text-xs font-bold uppercase tracking-wider text-[#6B7871] mb-1.5">Catégorie</label>
+                        <div class="relative">
+                            <select
+                                id="tx-category"
+                                required
+                                class="w-full appearance-none bg-[#F7F6F2] focus:bg-white border-2 border-[#E6E4DC] focus:border-[#1B5E4A] rounded-2xl px-4 py-3.5 text-[17px] font-semibold text-[#1F2924] outline-none transition pr-10 min-h-[52px]"
+                            ></select>
+                            <div class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7871]">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Libellé -->
+                    <div>
+                        <label for="tx-label" class="block text-xs font-bold uppercase tracking-wider text-[#6B7871] mb-1.5">Libellé (ex: Marché, Mutuelle, Cadeau...)</label>
+                        <input
+                            type="text"
+                            id="tx-label"
+                            placeholder="Décrivez brièvement l'opération"
+                            required
+                            class="w-full bg-[#F7F6F2] focus:bg-white border-2 border-[#E6E4DC] focus:border-[#1B5E4A] rounded-2xl px-4 py-3.5 text-[17px] text-[#1F2924] outline-none transition min-h-[52px]"
+                        >
+                    </div>
+
+                    <!-- Date + Interrupteur Charge fixe mensuelle -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="tx-date" class="block text-xs font-bold uppercase tracking-wider text-[#6B7871] mb-1.5">Date</label>
+                            <input
+                                type="date"
+                                id="tx-date"
+                                required
+                                class="w-full bg-[#F7F6F2] focus:bg-white border-2 border-[#E6E4DC] focus:border-[#1B5E4A] rounded-2xl px-4 py-3 text-[16px] font-medium text-[#1F2924] outline-none transition min-h-[52px]"
+                            >
+                        </div>
+
+                        <div class="flex items-center justify-between bg-[#F7F6F2] border-2 border-[#E6E4DC] rounded-2xl px-4 py-3 min-h-[52px] sm:mt-5">
+                            <div>
+                                <div class="text-[15px] font-bold text-[#1F2924]">Charge fixe mensuelle</div>
+                                <div class="text-xs text-[#6B7871]">Loyer, abonnement, pension...</div>
+                            </div>
+                            <label class="ios-switch shrink-0 ml-2">
+                                <input type="checkbox" id="tx-recurring">
+                                <span class="ios-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Bouton Enregistrer (54px) -->
+                    <button
+                        type="submit"
+                        id="submit-tx-btn"
+                        class="w-full bg-[#1B5E4A] hover:bg-[#134636] text-white font-bold text-[17px] py-4 rounded-2xl shadow-md active-press transition flex items-center justify-center gap-2 min-h-[54px]"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Enregistrer l'opération</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Historique complet filtrable du mois -->
+            <div class="ios-card p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h2 class="text-lg font-bold text-[#1F2924]">Historique du mois</h2>
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                        <button onclick="setHistoryFilter('all')" id="flt-all" class="px-3.5 py-2 rounded-full text-xs font-bold bg-[#1B5E4A] text-white min-h-[36px]">Tout</button>
+                        <button onclick="setHistoryFilter('expense')" id="flt-expense" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#F7F6F2] text-[#4E5A53] min-h-[36px]">Dépenses</button>
+                        <button onclick="setHistoryFilter('income')" id="flt-income" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#F7F6F2] text-[#4E5A53] min-h-[36px]">Revenus</button>
+                        <button onclick="setHistoryFilter('saving')" id="flt-saving" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#F7F6F2] text-[#4E5A53] min-h-[36px]">Épargne</button>
+                    </div>
+                </div>
+
+                <div class="relative mb-4">
+                    <input
+                        type="text"
+                        id="search-tx"
+                        oninput="renderTransactionsList()"
+                        placeholder="Rechercher (ex: Marché, Pharmacie...)"
+                        class="w-full bg-[#F7F6F2] border border-[#E6E4DC] rounded-xl pl-10 pr-4 py-3 text-[16px] text-[#1F2924] outline-none focus:bg-white focus:border-[#1B5E4A] transition min-h-[48px]"
+                    >
+                    <svg class="w-5 h-5 text-[#6B7871] absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+
+                <div id="month-transactions-list" class="divide-y divide-[#E6E4DC]/70"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ONGLET 3 : TABLEAU DE BUDGET INTERACTIF    -->
+        <!-- ========================================== -->
+        <section id="tab-budget" class="tab-pane hidden space-y-5">
+
+            <!-- Bandeau récapitulatif Total Prévu / Total Réel / Écart global -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="ios-card p-3.5 text-center">
+                    <div class="text-xs font-bold uppercase tracking-wider text-[#6B7871]">Total Prévu</div>
+                    <div id="banner-total-planned" class="text-lg sm:text-xl font-extrabold text-[#1F2924] mt-1">0 €</div>
+                </div>
+                <div class="ios-card p-3.5 text-center">
+                    <div class="text-xs font-bold uppercase tracking-wider text-[#6B7871]">Total Réel</div>
+                    <div id="banner-total-actual" class="text-lg sm:text-xl font-extrabold text-[#1B5E4A] mt-1">0 €</div>
+                </div>
+                <div class="ios-card p-3.5 text-center">
+                    <div class="text-xs font-bold uppercase tracking-wider text-[#6B7871]">Écart Global</div>
+                    <div id="banner-total-diff" class="text-lg sm:text-xl font-extrabold text-[#1B5E4A] mt-1">0 €</div>
+                </div>
+            </div>
+
+            <!-- Aide tactile -->
+            <div class="bg-[#FDF5E6] border border-[#E5A93C]/40 rounded-2xl p-3.5 flex items-center gap-3">
+                <span class="text-xl shrink-0">✏️</span>
+                <p class="text-sm text-[#6E4B0C] leading-snug">
+                    Touchez n'importe quel montant <strong>« Prévu »</strong> dans le tableau pour l'ajuster immédiatement à vos besoins du mois.
+                </p>
+            </div>
+
+            <!-- Tableau de Budget Mensuel -->
+            <div class="ios-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#F7F6F2] border-b border-[#E6E4DC] text-xs font-bold uppercase tracking-wider text-[#6B7871]">
+                                <th class="py-3.5 pl-4 pr-2">Catégorie</th>
+                                <th class="py-3.5 px-2 text-right w-28">Prévu</th>
+                                <th class="py-3.5 px-2 text-right">Réel</th>
+                                <th class="py-3.5 pl-2 pr-4 text-right">Écart</th>
+                            </tr>
+                        </thead>
+                        <tbody id="budget-table-body" class="divide-y divide-[#E6E4DC]/70 text-sm"></tbody>
+                        <tfoot>
+                            <tr class="bg-[#F7F6F2] border-t-2 border-[#E6E4DC] font-extrabold text-[#1F2924]">
+                                <td class="py-4 pl-4 pr-2 text-sm">TOTAL</td>
+                                <td id="budget-total-planned" class="py-4 px-2 text-right text-sm">0 €</td>
+                                <td id="budget-total-actual" class="py-4 px-2 text-right text-sm">0 €</td>
+                                <td id="budget-total-diff" class="py-4 pl-2 pr-4 text-right text-sm">0 €</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Légende apaisante (Sauge / Or Ambré / Terracotta doux) -->
+            <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-[#6B7871] px-2">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#52B788]"></span> Serein</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#E5A93C]"></span> Près du plafond (&ge;85%)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#D96B52]"></span> Dépassement à ajuster</span>
+            </div>
+
+            <!-- Ajouter une nouvelle catégorie personnalisée -->
+            <div class="ios-card p-5">
+                <h3 class="text-base font-bold text-[#1F2924] mb-3">Ajouter une catégorie personnalisée</h3>
+                <form onsubmit="handleAddCategory(event)" class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="flex gap-2 flex-1">
+                        <input
+                            type="text"
+                            id="new-cat-icon"
+                            maxlength="2"
+                            placeholder="🌸"
+                            class="w-14 bg-[#F7F6F2] border border-[#E6E4DC] rounded-xl text-center text-xl py-3 outline-none focus:bg-white focus:border-[#1B5E4A] min-h-[48px]"
+                        >
+                        <input
+                            type="text"
+                            id="new-cat-name"
+                            required
+                            placeholder="Nom (ex: Jardin, Animaux...)"
+                            class="flex-1 bg-[#F7F6F2] border border-[#E6E4DC] rounded-xl px-3.5 py-3 text-[16px] outline-none focus:bg-white focus:border-[#1B5E4A] min-h-[48px]"
+                        >
+                    </div>
+                    <div class="flex gap-2">
+                        <input
+                            type="number"
+                            id="new-cat-budget"
+                            min="0"
+                            step="5"
+                            inputmode="decimal"
+                            placeholder="Prévu €"
+                            required
+                            class="w-28 bg-[#F7F6F2] border border-[#E6E4DC] rounded-xl px-3.5 py-3 text-[16px] font-bold outline-none focus:bg-white focus:border-[#1B5E4A] min-h-[48px]"
+                        >
+                        <button type="submit" class="flex-1 sm:flex-none bg-[#1B5E4A] text-white font-bold px-5 py-3 rounded-xl active-press min-h-[48px]">
+                            Ajouter
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ONGLET 4 : CONSEILS IA BIENVEILLANTS       -->
+        <!-- ========================================== -->
+        <section id="tab-ia" class="tab-pane hidden space-y-5">
+
+            <!-- En-tête Coach Budgétaire -->
+            <div class="rounded-[26px] p-5 text-white shadow-md" style="background: linear-gradient(135deg, #1B5E4A 0%, #2D7A60 100%);">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-[#E5A93C]/25 border border-[#E5A93C]/50 flex items-center justify-center text-2xl shrink-0">
+                        🌱
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-lg font-bold leading-snug">Votre Coach Budget Serein</h2>
+                        </div>
+                        <p class="text-sm text-[#D6EDE2] mt-1 leading-relaxed">
+                            Analyse automatique et bienveillante de vos chiffres réels du mois pour optimiser vos dépenses et faire grandir votre épargne sans vous priver.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Indicateurs d'équilibre calculés en direct -->
+                <div id="ai-kpi-strip" class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/15 text-center"></div>
+            </div>
+
+            <!-- Points forts du mois -->
+            <div class="ios-card p-5 border-l-4 border-[#52B788]">
+                <div class="flex items-center gap-2 mb-2.5">
+                    <span class="text-xl">👏</span>
+                    <h3 class="text-base font-bold text-[#1F2924]">Ce qui va dans le bon sens</h3>
+                </div>
+                <ul id="ai-positives-list" class="space-y-2 text-[15px] text-[#2F3D36] leading-relaxed"></ul>
+            </div>
+
+            <!-- Axes d'optimisation dépenses (chiffrés en euros) -->
+            <div class="ios-card p-5 border-l-4 border-[#D96B52]">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-xl">💡</span>
+                    <h3 class="text-base font-bold text-[#1F2924]">Axes d'optimisation dépenses</h3>
+                </div>
+                <div id="ai-optimizations-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Piste d'épargne sereine (chiffrée en euros) -->
+            <div class="ios-card p-5 border-l-4 border-[#E5A93C] bg-[#FDF5E6]/50">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xl">🌱</span>
+                    <h3 class="text-base font-bold text-[#1F2924]">Piste d'épargne sereine</h3>
+                </div>
+                <div id="ai-savings-advice" class="text-[15px] text-[#3B3220] leading-relaxed"></div>
+            </div>
+
+            <!-- Questions rapides interactives & Question libre -->
+            <div class="ios-card p-5 space-y-4">
+                <div>
+                    <h3 class="text-base font-bold text-[#1F2924]">Interroger mon coach sur mes comptes</h3>
+                    <p class="text-xs text-[#6B7871] mt-0.5">Touchez une question ci-dessous ou écrivez la vôtre :</p>
+                </div>
+
+                <!-- 4 Boutons de questions rapides demandés -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button onclick="answerCoachQuestion('economiser')" class="text-sm font-semibold bg-[#F7F6F2] hover:bg-[#E7F4ED] text-[#1F2924] border border-[#E6E4DC] px-3.5 py-3 rounded-xl active-press text-left min-h-[48px]">
+                        💡 Où puis-je économiser ce mois-ci ?
+                    </button>
+                    <button onclick="answerCoachQuestion('epargne')" class="text-sm font-semibold bg-[#F7F6F2] hover:bg-[#E7F4ED] text-[#1F2924] border border-[#E6E4DC] px-3.5 py-3 rounded-xl active-press text-left min-h-[48px]">
+                        🌱 Combien mettre de côté sans me priver ?
+                    </button>
+                    <button onclick="answerCoachQuestion('fixes')" class="text-sm font-semibold bg-[#F7F6F2] hover:bg-[#E7F4ED] text-[#1F2924] border border-[#E6E4DC] px-3.5 py-3 rounded-xl active-press text-left min-h-[48px]">
+                        📑 Point sur mes charges fixes
+                    </button>
+                    <button onclick="answerCoachQuestion('depassements')" class="text-sm font-semibold bg-[#F7F6F2] hover:bg-[#E7F4ED] text-[#1F2924] border border-[#E6E4DC] px-3.5 py-3 rounded-xl active-press text-left min-h-[48px]">
+                        📊 Quels postes dépassent mon budget ?
+                    </button>
+                </div>
+
+                <!-- Boîte de réponse personnalisée calculée sur ses chiffres -->
+                <div id="ai-chat-answer-box" class="hidden bg-[#E7F4ED]/70 border border-[#52B788]/50 rounded-2xl p-4 text-[15px] text-[#1F2924] leading-relaxed space-y-2"></div>
+
+                <!-- Champ de question libre -->
+                <form onsubmit="handleCustomCoachQuestion(event)" class="flex gap-2">
+                    <input
+                        type="text"
+                        id="ai-question-input"
+                        placeholder="Posez votre question (ex: courses, loisirs, livret...)"
+                        class="flex-1 bg-[#F7F6F2] border border-[#E6E4DC] rounded-2xl px-4 py-3.5 text-[16px] outline-none focus:bg-white focus:border-[#1B5E4A] min-h-[50px]"
+                    >
+                    <button
+                        type="submit"
+                        class="bg-[#1B5E4A] text-white font-bold px-5 rounded-2xl active-press transition flex items-center justify-center min-h-[50px]"
+                    >
+                        Demander
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- BARRE DE NAVIGATION FIXE iOS EN BAS        -->
+    <!-- ========================================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 ios-blur border-t border-[#E6E4DC] safe-bottom-nav">
+        <div class="max-w-2xl mx-auto grid grid-cols-4 px-2 pt-1.5">
+            <button onclick="switchTab('synthese')" id="nav-synthese" class="flex flex-col items-center justify-center py-1.5 text-[#1B5E4A] transition min-h-[52px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+                </svg>
+                <span class="text-[11px] font-bold">Synthèse</span>
+            </button>
+
+            <button onclick="switchTab('saisie')" id="nav-saisie" class="flex flex-col items-center justify-center py-1.5 text-[#6B7871] transition min-h-[52px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="text-[11px] font-bold">Saisie</span>
+            </button>
+
+            <button onclick="switchTab('budget')" id="nav-budget" class="flex flex-col items-center justify-center py-1.5 text-[#6B7871] transition min-h-[52px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span class="text-[11px] font-bold">Budget</span>
+            </button>
+
+            <button onclick="switchTab('ia')" id="nav-ia" class="flex flex-col items-center justify-center py-1.5 text-[#6B7871] transition min-h-[52px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                </svg>
+                <span class="text-[11px] font-bold">Conseils IA</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================================== -->
+    <!-- FEUILLE MODALE iOS : "À PROPOS & ICÔNE iOS — v1.1.0"        -->
+    <!-- ========================================================== -->
+    <div id="about-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-[#F7F6F2] w-full max-w-md rounded-t-[30px] sm:rounded-[30px] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E4A] bg-[#E7F4ED] px-2.5 py-0.5 rounded-full">Version 1.1.0</span>
+                    <h3 class="text-lg font-extrabold text-[#1F2924] mt-1">À propos & Icône iOS</h3>
+                </div>
+                <button onclick="closeAboutModal()" aria-label="Fermer" class="w-10 h-10 rounded-full bg-white border border-[#E6E4DC] flex items-center justify-center text-[#1F2924] font-bold active-press">✕</button>
+            </div>
+
+            <!-- Aperçu grand format du nouveau logo d'écran d'accueil -->
+            <div class="bg-white rounded-3xl p-5 border border-[#E6E4DC] flex flex-col items-center text-center space-y-3 shadow-xs">
+                <img id="about-icon-preview" alt="Icône Mon Budget Le Bourgeon d'Or" class="w-24 h-24 rounded-[22px] shadow-md border border-[#E6E4DC]" src="">
+                <div>
+                    <div class="font-extrabold text-base text-[#1F2924]">Emblème « Le Bourgeon d'Or »</div>
+                    <p class="text-xs text-[#6B7871] mt-0.5 leading-relaxed">
+                        Un portefeuille protecteur vert forêt, une pièce dorée du quotidien et une feuille d'eucalyptus symbolisant votre épargne qui grandit sereinement.
+                    </p>
+                </div>
+                <button onclick="downloadAppleTouchIcon()" class="w-full bg-[#1B5E4A] text-white text-sm font-bold py-3.5 px-4 rounded-2xl active-press shadow-xs flex items-center justify-center gap-2 min-h-[48px]">
+                    <span>📲</span>
+                    <span>Télécharger l'icône iOS (apple-touch-icon.png)</span>
+                </button>
+            </div>
+
+            <!-- Nouveautés v1.1.0 -->
+            <div class="bg-white rounded-2xl p-4 border border-[#E6E4DC] space-y-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-[#1B5E4A]">Nouveautés v1.1.0</div>
+                <ul class="text-xs text-[#4E5A53] space-y-1.5 leading-relaxed">
+                    <li>• <strong>Nouveau logo iOS HD</strong> généré automatiquement pour l'écran d'accueil iPhone.</li>
+                    <li>• <strong>Palette apaisante Ivoire & Forêt</strong> à fort contraste et alertes Terracotta douces.</li>
+                    <li>• <strong>Puces de saisie 1-clic</strong> (Courses, Boulangerie, Pharmacie, Énergie, Épargne).</li>
+                    <li>• <strong>Coach Budget enrichi</strong> calculant en direct vos économies et votre épargne sereine.</li>
+                </ul>
+            </div>
+
+            <!-- Gestion des données : Sauvegarde JSON / Import / Réinitialisation -->
+            <div class="space-y-2.5">
+                <button onclick="exportBackupJSON()" class="w-full bg-white border border-[#E6E4DC] text-[#1F2924] font-bold text-sm py-3.5 px-4 rounded-2xl flex items-center justify-between active-press min-h-[50px]">
+                    <span class="flex items-center gap-3">
+                        <span class="text-lg">📥</span>
+                        <span>Sauvegarder mes données (.json)</span>
+                    </span>
+                    <span class="text-[#6B7871]">→</span>
+                </button>
+
+                <label class="w-full bg-white border border-[#E6E4DC] text-[#1F2924] font-bold text-sm py-3.5 px-4 rounded-2xl flex items-center justify-between active-press cursor-pointer min-h-[50px]">
+                    <span class="flex items-center gap-3">
+                        <span class="text-lg">📤</span>
+                        <span>Importer une sauvegarde (.json)</span>
+                    </span>
+                    <span class="text-[#6B7871]">→</span>
+                    <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
+                </label>
+
+                <button onclick="closeAboutModal(); openClearDemoConfirm();" class="w-full bg-[#FBECE8] border border-[#D96B52]/30 text-[#B64D35] font-bold text-sm py-3.5 px-4 rounded-2xl flex items-center justify-between active-press min-h-[50px]">
+                    <span class="flex items-center gap-3">
+                        <span class="text-lg">🗑️</span>
+                        <span>Réinitialiser / Démarrer à vide</span>
+                    </span>
+                </button>
+            </div>
+
+            <button onclick="closeAboutModal()" class="w-full bg-[#EAE8E0] text-[#1F2924] font-bold py-3.5 rounded-2xl active-press min-h-[50px]">
+                Fermer
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALE DE CONFIRMATION DOUCE (SANS ALERT)  -->
+    <!-- ========================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-[28px] p-6 text-center space-y-4 shadow-2xl border border-[#E6E4DC]">
+            <div id="confirm-icon" class="text-4xl">🌿</div>
+            <h3 id="confirm-title" class="text-lg font-extrabold text-[#1F2924]">Confirmation</h3>
+            <p id="confirm-message" class="text-sm text-[#6B7871] leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="bg-[#F7F6F2] text-[#1F2924] font-bold py-3.5 rounded-2xl active-press min-h-[48px]">
+                    Annuler
+                </button>
+                <button id="confirm-action-btn" class="bg-[#D96B52] text-white font-bold py-3.5 rounded-2xl active-press min-h-[48px]">
+                    Confirmer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICATION iOS -->
+    <div id="ios-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="bg-[#1F2924]/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <span id="toast-icon">✅</span>
+            <span id="toast-text">Opération enregistrée !</span>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCRIPT PRINCIPAL DE L'APPLICATION V1.1.0   -->
+    <!-- ========================================== -->
+    <script>
+        const STORAGE_KEY = 'mon_budget_maman_v110';
+
+        // Date initiale
+        const nowRef = new Date();
+        let selectedYear = nowRef.getFullYear();
+        let selectedMonth = nowRef.getMonth();
+
+        let activeTab = 'synthese';
+        let currentTxType = 'expense';
+        let currentHistoryFilter = 'all';
+        let highlightedCategoryId = null;
+        let generatedIconDataURL = '';
+
+        // Catégories harmonisées v1.1.0 avec palette organique apaisante
+        const DEFAULT_CATEGORIES = [
+            { id: 'courses', name: 'Courses & Marché', icon: '🛒', color: '#2D8A68', type: 'expense', defaultBudget: 440 },
+            { id: 'logement', name: 'Logement & Charges', icon: '🏡', color: '#1B5E4A', type: 'expense', defaultBudget: 640 },
+            { id: 'sante', name: 'Santé & Bien-être', icon: '🌿', color: '#52B788', type: 'expense', defaultBudget: 95 },
+            { id: 'transports', name: 'Transports', icon: '🚗', color: '#4A7C89', type: 'expense', defaultBudget: 120 },
+            { id: 'loisirs', name: 'Loisirs & Sorties', icon: '☕', color: '#E5A93C', type: 'expense', defaultBudget: 140 },
+            { id: 'abonnements', name: 'Abonnements & Télécom', icon: '📱', color: '#8C7A6B', type: 'expense', defaultBudget: 105 },
+            { id: 'famille', name: 'Famille & Cadeaux', icon: '🎁', color: '#D96B52', type: 'expense', defaultBudget: 130 },
+            // Épargne & Revenus
+            { id: 'epargne_livret', name: 'Épargne Livret', icon: '🌱', color: '#E5A93C', type: 'saving', defaultBudget: 0 },
+            { id: 'revenus_retraite', name: 'Revenus / Retraite', icon: '💶', color: '#1B5E4A', type: 'income', defaultBudget: 0 }
+        ];
+
+        let appState = {
+            isDemo: true,
+            categories: [],
+            monthlyBudgets: {},
+            transactions: []
+        };
+
+        // ==========================================================
+        // GÉNÉRATION DYNAMIQUE DE L'ICÔNE PNG 512x512 ("BOURGEON D'OR")
+        // ==========================================================
+        function generateIOSAppIcon() {
+            const canvas = document.getElementById('app-icon-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = 512;
+            const H = 512;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // 1. Fond dégradé doux Ivoire chaud -> Sauge très tendre (plein cadre pour masque iOS)
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#FCFBF7');
+            bgGrad.addColorStop(0.55, '#F2EFE6');
+            bgGrad.addColorStop(1, '#DCEEE4');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Halo lumineux subtil derrière la pièce d'or
+            const radial = ctx.createRadialGradient(256, 215, 20, 256, 215, 195);
+            radial.addColorStop(0, 'rgba(229, 169, 60, 0.22)');
+            radial.addColorStop(1, 'rgba(229, 169, 60, 0)');
+            ctx.fillStyle = radial;
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Pièce solaire dorée chaleureuse (#E5A93C) au creux de la poche
+            const coinGrad = ctx.createLinearGradient(160, 130, 350, 320);
+            coinGrad.addColorStop(0, '#F3BF59');
+            coinGrad.addColorStop(1, '#D89623');
+            ctx.beginPath();
+            ctx.arc(256, 236, 108, 0, Math.PI * 2);
+            ctx.fillStyle = coinGrad;
+            ctx.fill();
+
+            // Anneau intérieur fin sur la pièce
+            ctx.beginPath();
+            ctx.arc(256, 236, 84, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 249, 232, 0.72)';
+            ctx.lineWidth = 8;
+            ctx.stroke();
+
+            // 3. Feuille botanique / Bourgeon vert sauge & eucalyptus (#52B788)
+            // Grande feuille droite
+            ctx.beginPath();
+            ctx.moveTo(256, 246);
+            ctx.bezierCurveTo(256, 142, 332, 74, 404, 82);
+            ctx.bezierCurveTo(404, 162, 344, 238, 256, 246);
+            ctx.closePath();
+            const leafGrad1 = ctx.createLinearGradient(256, 82, 404, 246);
+            leafGrad1.addColorStop(0, '#63C798');
+            leafGrad1.addColorStop(1, '#3D9E71');
+            ctx.fillStyle = leafGrad1;
+            ctx.fill();
+
+            // Petite feuille gauche tendre
+            ctx.beginPath();
+            ctx.moveTo(256, 246);
+            ctx.bezierCurveTo(256, 180, 198, 122, 138, 130);
+            ctx.bezierCurveTo(138, 190, 190, 238, 256, 246);
+            ctx.closePath();
+            ctx.fillStyle = '#74C69D';
+            ctx.fill();
+
+            // Tige centrale élégante
+            ctx.beginPath();
+            ctx.moveTo(256, 258);
+            ctx.lineTo(256, 118);
+            ctx.strokeStyle = '#1B5E4A';
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Nervure subtile feuille droite
+            ctx.beginPath();
+            ctx.moveTo(258, 238);
+            ctx.quadraticCurveTo(318, 178, 372, 112);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // 4. Poche / Berceau protecteur Vert Forêt profond (#1B5E4A)
+            ctx.save();
+            ctx.shadowColor = 'rgba(19, 70, 54, 0.22)';
+            ctx.shadowBlur = 24;
+            ctx.shadowOffsetY = 12;
+
+            const pocketGrad = ctx.createLinearGradient(88, 224, 424, 444);
+            pocketGrad.addColorStop(0, '#216E56');
+            pocketGrad.addColorStop(1, '#134636');
+
+            ctx.beginPath();
+            ctx.moveTo(88, 256);
+            ctx.quadraticCurveTo(88, 224, 120, 224);
+            ctx.lineTo(182, 224);
+            // Encoche souriante laissant apparaître la pièce dorée
+            ctx.bezierCurveTo(206, 258, 230, 272, 256, 272);
+            ctx.bezierCurveTo(282, 272, 306, 258, 330, 224);
+            ctx.lineTo(392, 224);
+            ctx.quadraticCurveTo(424, 224, 424, 256);
+            ctx.lineTo(424, 290);
+            ctx.bezierCurveTo(424, 376, 354, 440, 268, 440);
+            ctx.lineTo(244, 440);
+            ctx.bezierCurveTo(158, 440, 88, 376, 88, 290);
+            ctx.closePath();
+            ctx.fillStyle = pocketGrad;
+            ctx.fill();
+            ctx.restore();
+
+            // 5. Surpiqûre dorée chaleureuse en sourire sur le berceau
+            ctx.beginPath();
+            ctx.moveTo(140, 314);
+            ctx.bezierCurveTo(170, 368, 212, 392, 256, 392);
+            ctx.bezierCurveTo(300, 392, 342, 368, 372, 314);
+            ctx.strokeStyle = 'rgba(229, 169, 60, 0.72)';
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Injection dans <link rel="apple-touch-icon"> et <link rel="icon"> + Aperçu modale
+            generatedIconDataURL = canvas.toDataURL('image/png');
+            const appleLink = document.getElementById('dynamic-apple-icon');
+            const favLink = document.getElementById('dynamic-favicon');
+            const previewImg = document.getElementById('about-icon-preview');
+
+            if (appleLink) appleLink.href = generatedIconDataURL;
+            if (favLink) favLink.href = generatedIconDataURL;
+            if (previewImg) previewImg.src = generatedIconDataURL;
+        }
+
+        // Télécharger l'icône PNG 512x512 pour son dépôt GitHub Pages
+        function downloadAppleTouchIcon() {
+            if (!generatedIconDataURL) generateIOSAppIcon();
+            const a = document.createElement('a');
+            a.href = generatedIconDataURL;
+            a.download = 'apple-touch-icon.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Icône apple-touch-icon.png téléchargée !', '📲');
+        }
+
+        // ==========================================================
+        // UTILITAIRES MONÉTAIRES & GESTION D'ÉTAT
+        // ==========================================================
+        function formatEuro(amount, showDecimals = true) {
+            const num = Number(amount) || 0;
+            return new Intl.NumberFormat('fr-FR', {
+                style: 'currency',
+                currency: 'EUR',
+                minimumFractionDigits: showDecimals ? 2 : 0,
+                maximumFractionDigits: showDecimals ? 2 : 0
+            }).format(num);
+        }
+
+        function getMonthKey(year = selectedYear, month = selectedMonth) {
+            return `${year}-${String(month + 1).padStart(2, '0')}`;
+        }
+
+        function buildInitialDemoState() {
+            const mk = getMonthKey();
+            const padDay = (d) => `${mk}-${String(d).padStart(2, '0')}`;
+
+            const budgets = {};
+            budgets[mk] = {};
+            DEFAULT_CATEGORIES.forEach(c => {
+                if (c.type === 'expense') budgets[mk][c.id] = c.defaultBudget;
+            });
+
+            return {
+                isDemo: true,
+                categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+                monthlyBudgets: budgets,
+                transactions: [
+                    { id: 'tx1', type: 'income', categoryId: 'revenus_retraite', label: 'Pension retraite mensuelle', amount: 2180.00, date: padDay(2), recurring: true },
+                    { id: 'tx2', type: 'expense', categoryId: 'logement', label: 'Charges copropriété & Électricité EDF', amount: 610.00, date: padDay(4), recurring: true },
+                    { id: 'tx3', type: 'expense', categoryId: 'abonnements', label: 'Forfait Fibre, Mobile & Presse', amount: 96.00, date: padDay(5), recurring: true },
+                    { id: 'tx4', type: 'saving', categoryId: 'epargne_livret', label: 'Virement mensuel Livret A', amount: 220.00, date: padDay(6), recurring: true },
+                    { id: 'tx5', type: 'expense', categoryId: 'courses', label: 'Grandes courses supermarché', amount: 158.40, date: padDay(8), recurring: false },
+                    { id: 'tx6', type: 'expense', categoryId: 'courses', label: 'Marché du samedi & Boulangerie', amount: 64.50, date: padDay(11), recurring: false },
+                    { id: 'tx7', type: 'expense', categoryId: 'sante', label: 'Mutuelle & Pharmacie', amount: 82.00, date: padDay(12), recurring: true },
+                    { id: 'tx8', type: 'expense', categoryId: 'transports', label: 'Plein essence voiture', amount: 68.00, date: padDay(14), recurring: false },
+                    { id: 'tx9', type: 'expense', categoryId: 'loisirs', label: 'Salon de thé & Cinéma avec amies', amount: 46.00, date: padDay(16), recurring: false },
+                    { id: 'tx10', type: 'expense', categoryId: 'famille', label: 'Cadeaux anniversaire petits-enfants', amount: 142.00, date: padDay(18), recurring: false }
+                ]
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.categories) && Array.isArray(parsed.transactions)) {
+                        appState = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Erreur lecture localStorage:', e);
+            }
+            appState = buildInitialDemoState();
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Erreur sauvegarde localStorage:', e);
+            }
+        }
+
+        function ensureMonthBudgetExists(mk) {
+            if (!appState.monthlyBudgets[mk]) {
+                appState.monthlyBudgets[mk] = {};
+                appState.categories.forEach(c => {
+                    if (c.type === 'expense') {
+                        appState.monthlyBudgets[mk][c.id] = c.defaultBudget || 0;
+                    }
+                });
+            }
+        }
+
+        function getMonthTransactions(mk = getMonthKey()) {
+            return appState.transactions
+                .filter(tx => tx.date && tx.date.startsWith(mk))
+                .sort((a, b) => b.date.localeCompare(a.date));
+        }
+
+        function getCategoryById(id) {
+            return appState.categories.find(c => c.id === id) || {
+                id: 'autre',
+                name: 'Autre poste',
+                icon: '📌',
+                color: '#8C7A6B',
+                type: 'expense'
+            };
+        }
+
+        function computeMonthSummary(mk = getMonthKey()) {
+            ensureMonthBudgetExists(mk);
+            const txs = getMonthTransactions(mk);
+            let income = 0;
+            let expenses = 0;
+            let savings = 0;
+            let fixedExpenses = 0;
+            const byCategory = {};
+
+            txs.forEach(tx => {
+                const amt = Number(tx.amount) || 0;
+                if (tx.type === 'income') {
+                    income += amt;
+                } else if (tx.type === 'saving') {
+                    savings += amt;
+                } else {
+                    expenses += amt;
+                    if (tx.recurring) fixedExpenses += amt;
+                    byCategory[tx.categoryId] = (byCategory[tx.categoryId] || 0) + amt;
+                }
+            });
+
+            const remaining = income - expenses - savings;
+            return { income, expenses, savings, fixedExpenses, remaining, byCategory, txs };
+        }
+
+        function changeMonth(delta) {
+            selectedMonth += delta;
+            if (selectedMonth < 0) {
+                selectedMonth = 11;
+                selectedYear -= 1;
+            } else if (selectedMonth > 11) {
+                selectedMonth = 0;
+                selectedYear += 1;
+            }
+            highlightedCategoryId = null;
+            updateDefaultDateInput();
+            renderAll();
+        }
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+            const tabs = ['synthese', 'saisie', 'budget', 'ia'];
+            const titles = {
+                synthese: 'Mon Budget',
+                saisie: 'Nouvelle Saisie',
+                budget: 'Tableau Budget',
+                ia: 'Coach Budget IA'
+            };
+
+            document.getElementById('header-title').textContent = titles[tabName] || 'Mon Budget';
+
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    navBtn.classList.remove('text-[#6B7871]');
+                    navBtn.classList.add('text-[#1B5E4A]');
+                } else {
+                    section.classList.add('hidden');
+                    navBtn.classList.remove('text-[#1B5E4A]');
+                    navBtn.classList.add('text-[#6B7871]');
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+
+        let toastTimer = null;
+        function showToast(message, icon = '✅') {
+            const toast = document.getElementById('ios-toast');
+            document.getElementById('toast-text').textContent = message;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2500);
+        }
+
+        // ==========================================================
+        // ONGLET 1 : SYNTHÈSE (ANNEAU INTERACTIF & JAUGES)
+        // ==========================================================
+        function renderSynthese() {
+            const mk = getMonthKey();
+            const { income, expenses, savings, remaining, byCategory, txs } = computeMonthSummary(mk);
+
+            const demoBanner = document.getElementById('demo-banner');
+            if (appState.isDemo) demoBanner.classList.remove('hidden');
+            else demoBanner.classList.add('hidden');
+
+            document.getElementById('hero-remaining').textContent = formatEuro(remaining);
+            document.getElementById('hero-income').textContent = formatEuro(income, false);
+            document.getElementById('hero-expenses').textContent = formatEuro(expenses, false);
+            document.getElementById('hero-savings').textContent = formatEuro(savings, false);
+
+            const badge = document.getElementById('hero-status-badge');
+            if (income === 0 && expenses === 0) {
+                badge.textContent = 'Prêt à saisir';
+                badge.className = 'text-xs font-bold bg-white/15 px-3 py-1 rounded-full';
+            } else if (remaining >= 150) {
+                badge.textContent = 'Serein ✓';
+                badge.className = 'text-xs font-bold bg-[#52B788]/35 text-white px-3 py-1 rounded-full';
+            } else if (remaining >= 0) {
+                badge.textContent = 'Équilibré';
+                badge.className = 'text-xs font-bold bg-[#E5A93C]/40 text-white px-3 py-1 rounded-full';
+            } else {
+                badge.textContent = 'À ajuster';
+                badge.className = 'text-xs font-bold bg-[#D96B52]/80 text-white px-3 py-1 rounded-full';
+            }
+
+            renderDonutChart(expenses, byCategory);
+            renderBudgetProgressBars(mk, expenses, byCategory);
+
+            const recentEl = document.getElementById('recent-transactions-list');
+            if (txs.length === 0) {
+                recentEl.innerHTML = `<div class="py-6 text-center text-sm text-[#6B7871]">Aucune opération enregistrée sur ce mois.</div>`;
+            } else {
+                recentEl.innerHTML = txs.slice(0, 5).map(tx => buildTransactionRowHTML(tx, true)).join('');
+            }
+        }
+
+        function toggleHighlightCategory(catId) {
+            highlightedCategoryId = (highlightedCategoryId === catId) ? null : catId;
+            renderSynthese();
+        }
+
+        function renderDonutChart(totalExpenses, byCategory) {
+            const svg = document.getElementById('donut-svg');
+            const legend = document.getElementById('donut-legend');
+            const centerTitle = document.getElementById('donut-center-title');
+            const centerAmount = document.getElementById('donut-center-amount');
+            const centerPct = document.getElementById('donut-center-pct');
+
+            document.getElementById('donut-total-label').textContent = formatEuro(totalExpenses);
+
+            const entries = Object.entries(byCategory)
+                .filter(([, val]) => val > 0)
+                .sort((a, b) => b[1] - a[1]);
+
+            if (entries.length === 0 || totalExpenses <= 0) {
+                svg.innerHTML = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#EAE8E0" stroke-width="5.5"></circle>`;
+                centerTitle.textContent = 'Aucune dépense';
+                centerAmount.textContent = '0 €';
+                centerPct.textContent = '';
+                legend.innerHTML = `<p class="text-sm text-[#6B7871] text-center sm:text-left">Ajoutez vos premières dépenses dans l'onglet <strong>Saisie</strong> pour visualiser votre anneau en couleurs.</p>`;
+                return;
+            }
+
+            if (highlightedCategoryId && byCategory[highlightedCategoryId]) {
+                const hCat = getCategoryById(highlightedCategoryId);
+                const hAmt = byCategory[highlightedCategoryId];
+                const hPct = Math.round((hAmt / totalExpenses) * 100);
+                centerTitle.textContent = hCat.name;
+                centerAmount.textContent = formatEuro(hAmt, false);
+                centerPct.textContent = `${hPct}% du total`;
+            } else {
+                centerTitle.textContent = 'Total dépensé';
+                centerAmount.textContent = formatEuro(totalExpenses, false);
+                centerPct.textContent = `${entries.length} postes`;
+            }
+
+            let cumulativePercent = 0;
+            let circlesHTML = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#F7F6F2" stroke-width="6"></circle>`;
+            let legendHTML = '';
+
+            entries.forEach(([catId, amount]) => {
+                const cat = getCategoryById(catId);
+                const percent = (amount / totalExpenses) * 100;
+                const dashArray = `${percent} ${100 - percent}`;
+                const dashOffset = -cumulativePercent;
+                cumulativePercent += percent;
+
+                const isSelected = highlightedCategoryId === catId;
+                const isDimmed = highlightedCategoryId && !isSelected;
+
+                circlesHTML += `
+                    <circle
+                        cx="21" cy="21" r="15.915"
+                        fill="transparent"
+                        stroke="${cat.color}"
+                        stroke-width="${isSelected ? '7.2' : '5.6'}"
+                        stroke-opacity="${isDimmed ? '0.32' : '1'}"
+                        stroke-dasharray="${dashArray}"
+                        stroke-dashoffset="${dashOffset}"
+                        class="cursor-pointer transition-all duration-200"
+                        onclick="toggleHighlightCategory('${catId}')"
+                    ></circle>
+                `;
+
+                legendHTML += `
+                    <button type="button" onclick="toggleHighlightCategory('${catId}')" class="w-full flex items-center justify-between text-sm px-2.5 py-2 rounded-xl transition ${isSelected ? 'bg-[#E7F4ED] ring-1 ring-[#52B788]' : 'hover:bg-[#F7F6F2]'}">
+                        <div class="flex items-center gap-2.5 min-w-0 pr-2">
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color:${cat.color}"></span>
+                            <span class="truncate font-semibold text-[#1F2924]">${cat.icon} ${escapeHTML(cat.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-xs font-bold text-[#6B7871] bg-[#F7F6F2] px-2 py-0.5 rounded-md">${Math.round(percent)}%</span>
+                            <span class="font-extrabold text-[#1F2924]">${formatEuro(amount, false)}</span>
+                        </div>
+                    </button>
+                `;
+            });
+
+            svg.innerHTML = circlesHTML;
+            legend.innerHTML = legendHTML;
+        }
+
+        function renderBudgetProgressBars(mk, totalExpenses, byCategory) {
+            const globalBox = document.getElementById('global-budget-bar');
+            const listContainer = document.getElementById('budget-health-list');
+            const budgets = appState.monthlyBudgets[mk] || {};
+            const expenseCats = appState.categories.filter(c => c.type === 'expense');
+
+            const totalPlanned = expenseCats.reduce((acc, c) => acc + (Number(budgets[c.id]) || 0), 0);
+            const globalRatio = totalPlanned > 0 ? (totalExpenses / totalPlanned) * 100 : 0;
+            const globalWidth = Math.min(100, Math.round(globalRatio));
+
+            let globalBarColor = 'bg-[#1B5E4A]';
+            let globalMsg = `Il reste ${formatEuro(Math.max(0, totalPlanned - totalExpenses), false)} sur votre enveloppe prévue`;
+            if (totalPlanned > 0 && totalExpenses > totalPlanned) {
+                globalBarColor = 'bg-[#D96B52]';
+                globalMsg = `Enveloppe globale dépassée de ${formatEuro(totalExpenses - totalPlanned, false)}`;
+            } else if (globalRatio >= 85) {
+                globalBarColor = 'bg-[#E5A93C]';
+            }
+
+            globalBox.innerHTML = `
+                <div class="flex items-center justify-between text-sm mb-1.5">
+                    <span class="font-extrabold text-[#1F2924]">Budget global du mois</span>
+                    <span class="font-bold text-[#1B5E4A]">${formatEuro(totalExpenses, false)} / ${formatEuro(totalPlanned, false)}</span>
+                </div>
+                <div class="w-full h-3 bg-[#EAE8E0] rounded-full overflow-hidden">
+                    <div class="${globalBarColor} h-full rounded-full transition-all duration-300" style="width: ${globalWidth}%"></div>
+                </div>
+                <div class="text-xs text-[#6B7871] mt-1.5 font-medium">${globalMsg}</div>
+            `;
+
+            const items = expenseCats.map(cat => {
+                const planned = Number(budgets[cat.id]) || 0;
+                const actual = Number(byCategory[cat.id]) || 0;
+                const ratio = planned > 0 ? (actual / planned) * 100 : (actual > 0 ? 100 : 0);
+                return { cat, planned, actual, ratio };
+            }).filter(i => i.planned > 0 || i.actual > 0)
+              .sort((a, b) => b.ratio - a.ratio)
+              .slice(0, 4);
+
+            listContainer.innerHTML = items.map(({ cat, planned, actual, ratio }) => {
+                let barColor = 'bg-[#52B788]';
+                let statusText = `Reste ${formatEuro(Math.max(0, planned - actual), false)}`;
+                let statusClass = 'text-[#6B7871]';
+
+                if (planned > 0 && actual > planned) {
+                    barColor = 'bg-[#D96B52]';
+                    statusText = `+${formatEuro(actual - planned, false)} au-dessus`;
+                    statusClass = 'text-[#D96B52] font-bold';
+                } else if (planned > 0 && ratio >= 85) {
+                    barColor = 'bg-[#E5A93C]';
+                    statusClass = 'text-[#B87D14] font-bold';
+                }
+
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="font-semibold text-[#1F2924]">${cat.icon} ${escapeHTML(cat.name)}</span>
+                            <span class="text-xs ${statusClass}">${statusText} (${formatEuro(actual, false)} / ${formatEuro(planned, false)})</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-[#EAE8E0] rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${Math.min(100, Math.round(ratio))}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================================
+        // ONGLET 2 : SAISIE & PUCES RAPIDES 1-CLIC
+        // ==========================================================
+        function setTxType(type) {
+            currentTxType = type;
+            ['expense', 'income', 'saving'].forEach(t => {
+                const btn = document.getElementById(`seg-${t}`);
+                if (t === type) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            populateCategorySelect();
+        }
+
+        function populateCategorySelect(selectedCatId = null) {
+            const select = document.getElementById('tx-category');
+            const matching = appState.categories.filter(c => c.type === currentTxType);
+            select.innerHTML = matching.map(c => `
+                <option value="${c.id}" ${c.id === selectedCatId ? 'selected' : ''}>
+                    ${c.icon} ${escapeHTML(c.name)}
+                </option>
+            `).join('');
+        }
+
+        function applyQuickChip(type, categoryId, defaultLabel, isRecurring) {
+            setTxType(type);
+            populateCategorySelect(categoryId);
+            document.getElementById('tx-label').value = defaultLabel;
+            document.getElementById('tx-recurring').checked = !!isRecurring;
+            const amountField = document.getElementById('tx-amount');
+            amountField.focus();
+            showToast(`Pré-rempli : ${defaultLabel}`, '✨');
+        }
+
+        function updateDefaultDateInput() {
+            const dateInput = document.getElementById('tx-date');
+            if (!dateInput) return;
+            const today = new Date();
+            if (today.getFullYear() === selectedYear && today.getMonth() === selectedMonth) {
+                dateInput.value = `${getMonthKey()}-${String(today.getDate()).padStart(2, '0')}`;
+            } else {
+                dateInput.value = `${getMonthKey()}-01`;
+            }
+        }
+
+        let inlineFeedbackTimer = null;
+        function showInlineSaveConfirmation(text) {
+            const box = document.getElementById('inline-save-feedback');
+            document.getElementById('inline-save-text').textContent = text;
+            box.classList.remove('hidden');
+            clearTimeout(inlineFeedbackTimer);
+            inlineFeedbackTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3500);
+        }
+
+        function handleTransactionSubmit(event) {
+            event.preventDefault();
+            const editId = document.getElementById('edit-tx-id').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const categoryId = document.getElementById('tx-category').value;
+            const label = document.getElementById('tx-label').value.trim();
+            const date = document.getElementById('tx-date').value;
+            const recurring = document.getElementById('tx-recurring').checked;
+
+            if (!amount || amount <= 0 || !label || !date) {
+                showToast('Merci de renseigner le montant et le libellé', '⚠️');
+                return;
+            }
+
+            if (editId) {
+                const idx = appState.transactions.findIndex(t => t.id === editId);
+                if (idx !== -1) {
+                    appState.transactions[idx] = {
+                        ...appState.transactions[idx],
+                        type: currentTxType,
+                        amount,
+                        categoryId,
+                        label,
+                        date,
+                        recurring
+                    };
+                }
+                showToast('Opération mise à jour !');
+                showInlineSaveConfirmation(`Modification enregistrée : ${label} (${formatEuro(amount)})`);
+            } else {
+                appState.transactions.push({
+                    id: 'tx_' + Date.now(),
+                    type: currentTxType,
+                    amount,
+                    categoryId,
+                    label,
+                    date,
+                    recurring
+                });
+                showToast('Opération enregistrée !');
+                showInlineSaveConfirmation(`Opération enregistrée : ${label} (${formatEuro(amount)})`);
+            }
+
+            const [y, m] = date.split('-').map(Number);
+            if (y && m) {
+                selectedYear = y;
+                selectedMonth = m - 1;
+            }
+
+            saveState();
+            resetTransactionForm();
+            renderAll();
+        }
+
+        function resetTransactionForm() {
+            document.getElementById('edit-tx-id').value = '';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-label').value = '';
+            document.getElementById('tx-recurring').checked = false;
+            document.getElementById('form-title').textContent = 'Ajouter une opération';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            document.getElementById('submit-tx-btn').innerHTML = `
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Enregistrer l'opération</span>
+            `;
+            setTxType('expense');
+            updateDefaultDateInput();
+        }
+
+        function startEditTransaction(txId) {
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx) return;
+
+            switchTab('saisie');
+            document.getElementById('edit-tx-id').value = tx.id;
+            setTxType(tx.type);
+            populateCategorySelect(tx.categoryId);
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-label').value = tx.label;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-recurring').checked = !!tx.recurring;
+
+            document.getElementById('form-title').textContent = 'Modifier l\'opération';
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            document.getElementById('submit-tx-btn').innerHTML = `<span>💾 Valider la modification</span>`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function confirmDeleteTransaction(txId) {
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx) return;
+
+            openConfirmModal({
+                icon: '🗑️',
+                title: 'Supprimer cette ligne ?',
+                message: `Voulez-vous retirer « ${tx.label} » (${formatEuro(tx.amount)}) de vos comptes ?`,
+                confirmLabel: 'Supprimer',
+                onConfirm: () => {
+                    appState.transactions = appState.transactions.filter(t => t.id !== txId);
+                    saveState();
+                    renderAll();
+                    showToast('Opération supprimée', '🗑️');
+                }
+            });
+        }
+
+        function setHistoryFilter(filter) {
+            currentHistoryFilter = filter;
+            ['all', 'expense', 'income', 'saving'].forEach(f => {
+                const btn = document.getElementById(`flt-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-[#1B5E4A] text-white min-h-[36px]';
+                } else {
+                    btn.className = 'px-3.5 py-2 rounded-full text-xs font-semibold bg-[#F7F6F2] text-[#4E5A53] min-h-[36px]';
+                }
+            });
+            renderTransactionsList();
+        }
+
+        function buildTransactionRowHTML(tx, allowDelete = true) {
+            const cat = getCategoryById(tx.categoryId);
+            const dateObj = new Date(tx.date + 'T12:00:00');
+            const formattedDate = dateObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+            let amountColor = 'text-[#1F2924]';
+            let sign = '-';
+            if (tx.type === 'income') {
+                amountColor = 'text-[#1B5E4A]';
+                sign = '+';
+            } else if (tx.type === 'saving') {
+                amountColor = 'text-[#B87D14]';
+                sign = '🌱 ';
+            }
+
+            const recurringBadge = tx.recurring
+                ? `<span class="inline-block bg-[#EAE8E0] text-[#4E5A53] text-[10px] font-bold px-1.5 py-0.5 rounded ml-1">Fixe</span>`
+                : '';
+
+            const actionsHTML = allowDelete ? `
+                <div class="flex items-center gap-1 ml-2 shrink-0">
+                    <button onclick="startEditTransaction('${tx.id}')" aria-label="Modifier" class="w-9 h-9 rounded-full bg-[#F7F6F2] hover:bg-[#E7F4ED] text-[#4E5A53] hover:text-[#1B5E4A] flex items-center justify-center active-press">
+                        ✎
+                    </button>
+                    <button onclick="confirmDeleteTransaction('${tx.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-full bg-[#F7F6F2] hover:bg-[#FBECE8] text-[#6B7871] hover:text-[#D96B52] flex items-center justify-center active-press">
+                        ✕
+                    </button>
+                </div>
+            ` : '';
+
+            return `
+                <div class="py-3.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0" style="background-color: ${cat.color}1A">
+                            ${cat.icon}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[15px] font-bold text-[#1F2924] truncate">
+                                ${escapeHTML(tx.label)} ${recurringBadge}
+                            </div>
+                            <div class="text-xs text-[#6B7871] truncate">
+                                ${formattedDate} • ${escapeHTML(cat.name)}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center shrink-0">
+                        <span class="text-[15px] sm:text-base font-extrabold ${amountColor}">
+                            ${sign}${formatEuro(tx.amount)}
+                        </span>
+                        ${actionsHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTransactionsList() {
+            const container = document.getElementById('month-transactions-list');
+            const query = (document.getElementById('search-tx')?.value || '').toLowerCase().trim();
+            let txs = getMonthTransactions();
+
+            if (currentHistoryFilter !== 'all') {
+                txs = txs.filter(t => t.type === currentHistoryFilter);
+            }
+
+            if (query) {
+                txs = txs.filter(t => {
+                    const cat = getCategoryById(t.categoryId);
+                    return t.label.toLowerCase().includes(query) || cat.name.toLowerCase().includes(query);
+                });
+            }
+
+            if (txs.length === 0) {
+                container.innerHTML = `<div class="py-8 text-center text-sm text-[#6B7871]">Aucune opération trouvée pour cette sélection.</div>`;
+                return;
+            }
+
+            container.innerHTML = txs.map(tx => buildTransactionRowHTML(tx, true)).join('');
+        }
+
+        // ==========================================================
+        // ONGLET 3 : TABLEAU DE BUDGET INTERACTIF
+        // ==========================================================
+        function renderBudgetTable() {
+            const mk = getMonthKey();
+            const { byCategory } = computeMonthSummary(mk);
+            const budgets = appState.monthlyBudgets[mk] || {};
+            const expenseCats = appState.categories.filter(c => c.type === 'expense');
+
+            let totalPlanned = 0;
+            let totalActual = 0;
+
+            const tbody = document.getElementById('budget-table-body');
+            tbody.innerHTML = expenseCats.map(cat => {
+                const planned = Number(budgets[cat.id]) || 0;
+                const actual = Number(byCategory[cat.id]) || 0;
+                const diff = planned - actual;
+
+                totalPlanned += planned;
+                totalActual += actual;
+
+                const ratio = planned > 0 ? (actual / planned) * 100 : (actual > 0 ? 100 : 0);
+                let dotColor = 'bg-[#52B788]';
+                let diffTextClass = 'text-[#1B5E4A] font-bold';
+                let diffDisplay = `+${formatEuro(diff, false)}`;
+
+                if (diff < 0) {
+                    dotColor = 'bg-[#D96B52]';
+                    diffTextClass = 'text-[#D96B52] font-extrabold';
+                    diffDisplay = formatEuro(diff, false);
+                } else if (planned > 0 && ratio >= 85) {
+                    dotColor = 'bg-[#E5A93C]';
+                    diffTextClass = 'text-[#B87D14] font-bold';
+                }
+
+                const progressWidth = Math.min(100, Math.round(ratio));
+
+                return `
+                    <tr class="hover:bg-[#F7F6F2]/70 transition">
+                        <td class="py-3.5 pl-4 pr-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-lg shrink-0">${cat.icon}</span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-bold text-[#1F2924] text-sm leading-tight">${escapeHTML(cat.name)}</div>
+                                    <div class="w-24 h-1.5 bg-[#EAE8E0] rounded-full mt-1.5 overflow-hidden">
+                                        <div class="${dotColor} h-full rounded-full" style="width:${progressWidth}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-2 text-right">
+                            <div class="inline-flex items-center bg-[#F7F6F2] border border-[#E6E4DC] focus-within:bg-white focus-within:border-[#1B5E4A] rounded-xl px-2.5 py-2 min-h-[42px]">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="5"
+                                    inputmode="decimal"
+                                    value="${planned}"
+                                    onchange="updateCategoryBudget('${cat.id}', this.value)"
+                                    aria-label="Budget prévu pour ${escapeHTML(cat.name)}"
+                                    class="w-16 text-right bg-transparent font-extrabold text-[#1F2924] outline-none text-[16px]"
+                                >
+                                <span class="text-xs text-[#6B7871] ml-1 font-bold">€</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-2 text-right font-bold text-[#1F2924] whitespace-nowrap">
+                            ${formatEuro(actual, false)}
+                        </td>
+                        <td class="py-3.5 pl-2 pr-4 text-right whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 ${diffTextClass}">
+                                <span class="w-2.5 h-2.5 rounded-full ${dotColor}"></span>
+                                <span>${diffDisplay}</span>
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const totalDiff = totalPlanned - totalActual;
+            const formattedPlanned = formatEuro(totalPlanned, false);
+            const formattedActual = formatEuro(totalActual, false);
+            const formattedDiff = (totalDiff >= 0 ? '+' : '') + formatEuro(totalDiff, false);
+            const diffColorClass = totalDiff >= 0 ? 'text-[#1B5E4A]' : 'text-[#D96B52]';
+
+            document.getElementById('budget-total-planned').textContent = formattedPlanned;
+            document.getElementById('budget-total-actual').textContent = formattedActual;
+            const footDiff = document.getElementById('budget-total-diff');
+            footDiff.textContent = formattedDiff;
+            footDiff.className = `py-4 pl-2 pr-4 text-right text-sm font-extrabold ${diffColorClass}`;
+
+            // Mise à jour du bandeau supérieur
+            document.getElementById('banner-total-planned').textContent = formattedPlanned;
+            document.getElementById('banner-total-actual').textContent = formattedActual;
+            const bannerDiff = document.getElementById('banner-total-diff');
+            bannerDiff.textContent = formattedDiff;
+            bannerDiff.className = `text-lg sm:text-xl font-extrabold mt-1 ${diffColorClass}`;
+        }
+
+        function updateCategoryBudget(catId, newValue) {
+            const mk = getMonthKey();
+            ensureMonthBudgetExists(mk);
+            const numeric = Math.max(0, parseFloat(newValue) || 0);
+            appState.monthlyBudgets[mk][catId] = numeric;
+
+            const cat = appState.categories.find(c => c.id === catId);
+            if (cat) cat.defaultBudget = numeric;
+
+            saveState();
+            renderAll();
+            showToast('Objectif prévu enregistré !');
+        }
+
+        function handleAddCategory(event) {
+            event.preventDefault();
+            const icon = document.getElementById('new-cat-icon').value.trim() || '🌸';
+            const name = document.getElementById('new-cat-name').value.trim();
+            const budget = Math.max(0, parseFloat(document.getElementById('new-cat-budget').value) || 0);
+
+            if (!name) return;
+
+            const palette = ['#1B5E4A', '#52B788', '#E5A93C', '#4A7C89', '#D96B52', '#8C7A6B'];
+            const color = palette[appState.categories.length % palette.length];
+            const newId = 'cat_' + Date.now();
+
+            appState.categories.push({
+                id: newId,
+                name,
+                icon,
+                color,
+                type: 'expense',
+                defaultBudget: budget
+            });
+
+            const mk = getMonthKey();
+            ensureMonthBudgetExists(mk);
+            appState.monthlyBudgets[mk][newId] = budget;
+
+            document.getElementById('new-cat-icon').value = '';
+            document.getElementById('new-cat-name').value = '';
+            document.getElementById('new-cat-budget').value = '';
+
+            saveState();
+            populateCategorySelect();
+            renderAll();
+            showToast(`Catégorie « ${name} » ajoutée !`);
+        }
+
+        // ==========================================================
+        // ONGLET 4 : COACH BUDGÉTAIRE DYNAMIQUE & BIENVEILLANT
+        // ==========================================================
+        function renderCoachIA() {
+            const mk = getMonthKey();
+            const { income, expenses, savings, fixedExpenses, remaining, byCategory } = computeMonthSummary(mk);
+            const budgets = appState.monthlyBudgets[mk] || {};
+            const expenseCats = appState.categories.filter(c => c.type === 'expense');
+
+            // 1. Bandeau KPI d'équilibre en haut
+            const fixedPct = income > 0 ? Math.round((fixedExpenses / income) * 100) : 0;
+            const savingPct = income > 0 ? Math.round((savings / income) * 100) : 0;
+            const kpiStrip = document.getElementById('ai-kpi-strip');
+            kpiStrip.innerHTML = `
+                <div class="bg-white/10 rounded-2xl p-2.5">
+                    <div class="text-[11px] text-[#D6EDE2]">Charges fixes</div>
+                    <div class="text-base font-extrabold mt-0.5">${fixedPct}%</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-2.5">
+                    <div class="text-[11px] text-[#D6EDE2]">Taux d'épargne</div>
+                    <div class="text-base font-extrabold text-[#FDE8B9] mt-0.5">${savingPct}%</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-2.5">
+                    <div class="text-[11px] text-[#D6EDE2]">Marge libre</div>
+                    <div class="text-base font-extrabold mt-0.5">${formatEuro(remaining, false)}</div>
+                </div>
+            `;
+
+            // 2. Analyse dynamique des catégories (dépassements, proches plafond, abonnements)
+            const overBudgetCats = [];
+            const nearCeilingCats = [];
+            expenseCats.forEach(cat => {
+                const planned = Number(budgets[cat.id]) || 0;
+                const actual = Number(byCategory[cat.id]) || 0;
+                if (planned > 0 && actual > planned) {
+                    overBudgetCats.push({ cat, planned, actual, over: actual - planned });
+                } else if (planned > 0 && actual >= planned * 0.85) {
+                    nearCeilingCats.push({ cat, planned, actual, left: planned - actual });
+                }
+            });
+            overBudgetCats.sort((a, b) => b.over - a.over);
+
+            // Points positifs
+            const positives = [];
+            if (income === 0 && expenses === 0) {
+                positives.push('Votre carnet de comptes est prêt. Dès vos premières saisies, je calculerai ici vos points forts et vos marges d\'économie.');
+            } else {
+                if (remaining >= 0) {
+                    positives.push(`Votre budget du mois est en équilibre positif avec <strong>${formatEuro(remaining)}</strong> de reste disponible.`);
+                }
+                if (savings > 0) {
+                    positives.push(`Belle régularité : vous avez déjà mis <strong>${formatEuro(savings)}</strong> de côté (${savingPct}% de vos revenus).`);
+                }
+                if (fixedPct > 0 && fixedPct <= 50) {
+                    positives.push(`Vos charges fixes restent bien contenues (${formatEuro(fixedExpenses, false)}, soit ${fixedPct}% de vos revenus).`);
+                }
+                const masteredCount = expenseCats.filter(c => {
+                    const p = Number(budgets[c.id]) || 0;
+                    const a = Number(byCategory[c.id]) || 0;
+                    return p > 0 && a <= p;
+                }).length;
+                if (masteredCount > 0) {
+                    positives.push(`<strong>${masteredCount} catégories sur ${expenseCats.length}</strong> respectent parfaitement l'enveloppe prévue.`);
+                }
+            }
+
+            document.getElementById('ai-positives-list').innerHTML = positives.map(p => `
+                <li class="flex items-start gap-2">
+                    <span class="text-[#1B5E4A] font-bold">✓</span>
+                    <span>${p}</span>
+                </li>
+            `).join('');
+
+            // Axes d'optimisation dépenses chiffrés en euros
+            const optimizations = [];
+            overBudgetCats.forEach(item => {
+                optimizations.push({
+                    title: `${item.cat.icon} ${item.cat.name} en dépassement`,
+                    badge: `Économie cible : ${formatEuro(item.over, false)}`,
+                    text: `Vous êtes à ${formatEuro(item.actual)} pour ${formatEuro(item.planned)} prévus. Pour le mois prochain, lisser cette dépense ou décaler un achat non urgent vous redonnera immédiatement ${formatEuro(item.over, false)} d'oxygène.`
+                });
+            });
+
+            nearCeilingCats.forEach(item => {
+                optimizations.push({
+                    title: `${item.cat.icon} ${item.cat.name} proche du plafond`,
+                    badge: `Reste ${formatEuro(item.left, false)}`,
+                    text: `Plus de 85% de l'enveloppe est utilisée (${formatEuro(item.actual)} sur ${formatEuro(item.planned)}). Garder un petit œil dessus d'ici la fin du mois évitera tout dépassement.`
+                });
+            });
+
+            const telecomAmt = Number(byCategory['abonnements']) || 0;
+            if (telecomAmt >= 75) {
+                const estSave = Math.max(15, Math.round(telecomAmt * 0.2));
+                optimizations.push({
+                    title: `📱 Abonnements & Télécom (${formatEuro(telecomAmt, false)}/mois)`,
+                    badge: `Gain potentiel : ~${formatEuro(estSave, false)}/mois`,
+                    text: `Un petit point annuel sur vos forfaits fibre, téléphone ou options TV permet très souvent d'alléger la facture d'environ ${formatEuro(estSave, false)} par mois (${formatEuro(estSave * 12, false)} sur l'année) à service identique.`
+                });
+            }
+
+            const coursesAmt = Number(byCategory['courses']) || 0;
+            if (optimizations.length < 2 && coursesAmt > 0) {
+                const softGain = Math.max(20, Math.round(coursesAmt * 0.08));
+                optimizations.push({
+                    title: `🛒 Courses & Marché (${formatEuro(coursesAmt, false)} ce mois)`,
+                    badge: `Piste douce : ~${formatEuro(softGain, false)}`,
+                    text: `En privilégiant une liste de menus simples avant le supermarché et les produits de saison au marché, vous pouvez aisément préserver environ ${formatEuro(softGain, false)} sans rien perdre en qualité.`
+                });
+            }
+
+            if (optimizations.length === 0) {
+                optimizations.push({
+                    title: '🌿 Gestion très saine ce mois-ci',
+                    badge: 'Aucun dépassement',
+                    text: 'Aucun poste ne dépasse votre budget prévu. Continuez simplement à noter vos dépenses au fil de l\'eau pour garder cette sérénité.'
+                });
+            }
+
+            document.getElementById('ai-optimizations-list').innerHTML = optimizations.slice(0, 3).map(opt => `
+                <div class="bg-[#FBECE8]/55 border border-[#D96B52]/30 rounded-2xl p-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <span class="font-bold text-sm text-[#1F2924]">${opt.title}</span>
+                        <span class="text-xs font-bold bg-white text-[#B64D35] border border-[#D96B52]/30 px-2.5 py-0.5 rounded-full">${opt.badge}</span>
+                    </div>
+                    <p class="text-sm text-[#3E4A44] leading-relaxed">${opt.text}</p>
+                </div>
+            `).join('');
+
+            // Piste d'épargne sereine chiffrée selon ses données réelles
+            const safetyCushion = 150; // Matelas de confort laissé sur le compte courant
+            const extraSavable = remaining > safetyCushion
+                ? Math.floor((remaining - safetyCushion) * 0.45 / 10) * 10
+                : 0;
+
+            let savingsHTML = '';
+            if (income === 0 && expenses === 0) {
+                savingsHTML = `Ajoutez votre revenu mensuel et vos charges principales pour que je calcule le montant idéal à mettre de côté sans jamais vous serrer.`;
+            } else if (extraSavable >= 20) {
+                savingsHTML = `Avec <strong>${formatEuro(remaining)}</strong> disponibles (et déjà ${formatEuro(savings)} épargnés), vous pouvez mettre <strong>${formatEuro(extraSavable, false)} supplémentaires</strong> sur votre Livret d'ici la fin du mois, tout en conservant une marge très confortable de <strong>${formatEuro(remaining - extraSavable, false)}</strong> sur votre compte courant pour vos plaisirs et imprévus.`;
+            } else if (remaining >= 0) {
+                savingsHTML = `Vous avez déjà épargné <strong>${formatEuro(savings)}</strong> ce mois-ci. Comme votre reste disponible est de <strong>${formatEuro(remaining)}</strong>, le meilleur conseil est de le conserver tranquillement sur votre compte courant pour finir le mois avec souplesse.`;
+            } else {
+                savingsHTML = `Ce mois-ci affiche un écart de <strong>${formatEuro(Math.abs(remaining))}</strong>. Pas d'inquiétude : suspendez tout nouveau virement vers l'épargne ce mois-ci afin de laisser votre compte courant respirer sereinement.`;
+            }
+
+            document.getElementById('ai-savings-advice').innerHTML = savingsHTML;
+        }
+
+        // Réponses interactives sur-mesure aux questions rapides et libres
+        function answerCoachQuestion(topicKey, customText = '') {
+            const mk = getMonthKey();
+            const { income, expenses, savings, fixedExpenses, remaining, byCategory, txs } = computeMonthSummary(mk);
+            const budgets = appState.monthlyBudgets[mk] || {};
+            const expenseCats = appState.categories.filter(c => c.type === 'expense');
+
+            let title = '';
+            let answerHTML = '';
+
+            if (topicKey === 'economiser') {
+                title = 'Où puis-je économiser ce mois-ci ?';
+                const sortedVariable = expenseCats
+                    .filter(c => c.id !== 'logement')
+                    .map(c => ({ cat: c, amt: Number(byCategory[c.id]) || 0, plan: Number(budgets[c.id]) || 0 }))
+                    .sort((a, b) => b.amt - a.amt);
+
+                const top1 = sortedVariable[0];
+                const top2 = sortedVariable[1];
+                if (!top1 || top1.amt === 0) {
+                    answerHTML = `Vous n'avez pas encore de dépenses variables enregistrées ce mois-ci. Dès que vous en noterez, je vous indiquerai les 2 postes les plus simples à alléger.`;
+                } else {
+                    const gain = Math.max(15, Math.round((top1.amt + (top2 ? top2.amt : 0)) * 0.1));
+                    answerHTML = `Vos deux principaux postes modulables ce mois-ci sont <strong>${top1.cat.icon} ${escapeHTML(top1.cat.name)}</strong> (${formatEuro(top1.amt)}) ${top2 && top2.amt > 0 ? `et <strong>${top2.cat.icon} ${escapeHTML(top2.cat.name)}</strong> (${formatEuro(top2.amt)})` : ''}. En réduisant légèrement ces achats d'environ 10%, vous dégagerez facilement <strong>${formatEuro(gain, false)}</strong> sans toucher à votre confort quotidien.`;
+                }
+            } else if (topicKey === 'epargne') {
+                title = 'Combien mettre de côté sans me priver ?';
+                const safeBuffer = 150;
+                const suggested = remaining > safeBuffer ? Math.floor((remaining - safeBuffer) * 0.45 / 10) * 10 : 0;
+                if (suggested >= 20) {
+                    answerHTML = `En gardant un matelas rassurant sur votre compte courant, vous pouvez virer <strong>${formatEuro(suggested, false)}</strong> vers votre livret d'épargne. Il vous restera encore <strong>${formatEuro(remaining - suggested, false)}</strong> entièrement disponibles pour la fin du mois.`;
+                } else {
+                    answerHTML = `Avec un reste disponible actuel de <strong>${formatEuro(remaining)}</strong> (et ${formatEuro(savings)} déjà mis de côté), je vous recommande de ne rien rajouter de plus en épargne ce mois-ci afin de garder toute votre tranquillité d'esprit.`;
+                }
+            } else if (topicKey === 'fixes') {
+                title = 'Point sur mes charges fixes';
+                const fixedList = txs.filter(t => t.recurring && t.type === 'expense');
+                const pct = income > 0 ? Math.round((fixedExpenses / income) * 100) : 0;
+                if (fixedList.length === 0) {
+                    answerHTML = `Aucune dépense n'est cochée comme « Charge fixe mensuelle » pour ce mois. Pensez à activer l'interrupteur lors de la saisie de vos factures régulières (énergie, téléphone, mutuelle).`;
+                } else {
+                    const names = fixedList.slice(0, 3).map(t => `${escapeHTML(t.label)} (${formatEuro(t.amount, false)})`).join(', ');
+                    answerHTML = `Vos charges fixes représentent <strong>${formatEuro(fixedExpenses)}</strong>, soit <strong>${pct}%</strong> de vos revenus (${names}). ${pct <= 50 ? 'C\'est une proportion très saine qui vous laisse une belle liberté chaque mois.' : 'Elles pèsent un peu plus de la moitié de vos revenus : comparer une fois par an vos contrats énergie, mutuelle ou télécom serait très bénéfique.'}`;
+                }
+            } else if (topicKey === 'depassements') {
+                title = 'Quels postes dépassent mon budget ?';
+                const overs = expenseCats.map(c => {
+                    const p = Number(budgets[c.id]) || 0;
+                    const a = Number(byCategory[c.id]) || 0;
+                    return { cat: c, over: a - p, a, p };
+                }).filter(x => x.p > 0 && x.over > 0);
+
+                if (overs.length === 0) {
+                    answerHTML = `Bonne nouvelle : <strong>aucune catégorie ne dépasse votre budget prévu</strong> ce mois-ci ! Tous vos postes sont dans le vert ou sous leur plafond.`;
+                } else {
+                    const details = overs.map(o => `<strong>${o.cat.icon} ${escapeHTML(o.cat.name)}</strong> (+${formatEuro(o.over, false)} au-dessus des ${formatEuro(o.p, false)} prévus)`).join(', ');
+                    answerHTML = `Actuellement, ${overs.length === 1 ? 'un seul poste dépasse' : `${overs.length} postes dépassent`} l'objectif : ${details}. Vous pouvez soit ajuster le montant « Prévu » dans l'onglet Budget si c'était exceptionnel, soit lever le pied dessus jusqu'à la fin du mois.`;
+                }
+            } else {
+                // Question libre analysée intelligemment par mots-clés sur ses vraies données
+                title = customText;
+                const q = customText.toLowerCase();
+                if (q.includes('course') || q.includes('marché') || q.includes('aliment') || q.includes('boulanger')) {
+                    const cAmt = Number(byCategory['courses']) || 0;
+                    const cPlan = Number(budgets['courses']) || 0;
+                    answerHTML = `Sur le poste <strong>🛒 Courses & Marché</strong>, vous êtes à <strong>${formatEuro(cAmt)}</strong> pour un budget prévu de <strong>${formatEuro(cPlan)}</strong> (${cPlan - cAmt >= 0 ? `il vous reste ${formatEuro(cPlan - cAmt)}` : `dépassement de ${formatEuro(cAmt - cPlan)}`}). Astuce douce : prévoir vos repas sur 4 ou 5 jours évite les petits achats d'appoint souvent plus coûteux.`;
+                } else if (q.includes('épargne') || q.includes('livret') || q.includes('côté')) {
+                    answerCoachQuestion('epargne');
+                    return;
+                } else if (q.includes('fixe') || q.includes('facture') || q.includes('abonnement') || q.includes('edf')) {
+                    answerCoachQuestion('fixes');
+                    return;
+                } else if (q.includes('dépass') || q.includes('écart') || q.includes('tableau')) {
+                    answerCoachQuestion('depassements');
+                    return;
+                } else if (q.includes('loisir') || q.includes('cadeau') || q.includes('famille') || q.includes('sortie')) {
+                    const lAmt = (Number(byCategory['loisirs']) || 0) + (Number(byCategory['famille']) || 0);
+                    const lPlan = (Number(budgets['loisirs']) || 0) + (Number(budgets['famille']) || 0);
+                    answerHTML = `En cumulant <strong>Loisirs & Sorties</strong> et <strong>Famille & Cadeaux</strong>, vous avez dépensé <strong>${formatEuro(lAmt)}</strong> sur <strong>${formatEuro(lPlan)}</strong> prévus. L'important est de se faire plaisir en gardant un reste disponible positif (actuellement <strong>${formatEuro(remaining)}</strong>).`;
+                } else {
+                    answerHTML = `En regardant vos comptes du mois : vos revenus sont de <strong>${formatEuro(income)}</strong>, vos dépenses de <strong>${formatEuro(expenses)}</strong> et votre épargne de <strong>${formatEuro(savings)}</strong>, ce qui vous laisse <strong>${formatEuro(remaining)}</strong> disponibles. Votre situation est ${remaining >= 0 ? 'bien maîtrisée : conservez une marge d\'au moins 150 € sur le compte courant pour rester parfaitement sereine.' : 'un peu serrée ce mois-ci : reportez si possible les achats non essentiels au mois prochain.'}`;
+                }
+            }
+
+            const box = document.getElementById('ai-chat-answer-box');
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="text-xs font-extrabold uppercase tracking-wider text-[#1B5E4A]">🌱 Réponse à : « ${escapeHTML(title)} »</div>
+                <div class="text-[15px] text-[#1F2924] leading-relaxed">${answerHTML}</div>
+            `;
+        }
+
+        function handleCustomCoachQuestion(event) {
+            event.preventDefault();
+            const input = document.getElementById('ai-question-input');
+            const text = input.value.trim();
+            if (!text) return;
+            answerCoachQuestion('custom', text);
+            input.value = '';
+        }
+
+        // ==========================================================
+        // MODALES "À PROPOS v1.1.0", SAUVEGARDE JSON & RESET
+        // ==========================================================
+        function openAboutModal() {
+            document.getElementById('about-modal').classList.remove('hidden');
+        }
+
+        function closeAboutModal() {
+            document.getElementById('about-modal').classList.add('hidden');
+        }
+
+        function exportBackupJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `mon-budget-v1.1.0-${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Sauvegarde téléchargée !', '📥');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.categories) && Array.isArray(imported.transactions)) {
+                        appState = imported;
+                        saveState();
+                        closeAboutModal();
+                        populateCategorySelect();
+                        renderAll();
+                        showToast('Données restaurées avec succès !');
+                    } else {
+                        showToast('Fichier non reconnu', '⚠️');
+                    }
+                } catch (err) {
+                    showToast('Impossible de lire ce fichier', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        let pendingConfirmFn = null;
+        function openConfirmModal({ icon = '🌿', title, message, confirmLabel = 'Confirmer', onConfirm }) {
+            document.getElementById('confirm-icon').textContent = icon;
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const btn = document.getElementById('confirm-action-btn');
+            btn.textContent = confirmLabel;
+            pendingConfirmFn = onConfirm;
+            btn.onclick = () => {
+                if (typeof pendingConfirmFn === 'function') pendingConfirmFn();
+                closeConfirmModal();
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingConfirmFn = null;
+        }
+
+        function openClearDemoConfirm() {
+            openConfirmModal({
+                icon: '🌱',
+                title: 'Démarrer vos comptes à vide ?',
+                message: 'Toutes les opérations actuelles seront effacées pour vous laisser saisir vos vrais chiffres tranquillement. Vos catégories de budget seront conservées.',
+                confirmLabel: 'Démarrer à vide',
+                onConfirm: () => {
+                    appState.isDemo = false;
+                    appState.transactions = [];
+                    highlightedCategoryId = null;
+                    saveState();
+                    renderAll();
+                    showToast('Carnet prêt pour vos saisies !', '🌱');
+                }
+            });
+        }
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function renderAll() {
+            const labelDate = new Date(selectedYear, selectedMonth, 1);
+            document.getElementById('current-month-label').textContent = labelDate.toLocaleDateString('fr-FR', {
+                month: 'long',
+                year: 'numeric'
+            });
+
+            renderSynthese();
+            renderTransactionsList();
+            renderBudgetTable();
+            renderCoachIA();
+        }
+
+        // Initialisation complète au démarrage
+        window.addEventListener('DOMContentLoaded', () => {
+            generateIOSAppIcon();
+            loadState();
+            populateCategorySelect();
+            updateDefaultDateInput();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
